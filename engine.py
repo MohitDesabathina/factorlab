@@ -40,3 +40,23 @@ def monthly(raw):
         raise ValueError("Use contiguous monthly YYYYMM,Mkt-RF,SMB,HML,RF rows in percent with no missing values.") from None
 
 
+def panel(seed=12,months=120,assets=100,premium=30,external=None):
+    if not 60<=months<=600 or not 50<=assets<=1000 or assets%10 or not -200<=premium<=200:
+        raise ValueError("Invalid panel size or premium")
+    rng=np.random.default_rng(seed)
+    beta=rng.normal([1.,0,0],[.3,.45,.4],(assets,3))
+    z=rng.standard_normal((months,assets))
+    for i in range(1,months):
+        z[i]=.8*z[i-1]+.6*z[i]
+    z=(z-z.mean(1,keepdims=True))/z.std(1,keepdims=True)
+    factors=rng.normal([.005,.002,.002],[.045,.026,.031],(months,3))
+    if external is not None:
+        if external.shape[0]<months or external.shape[1:]!=(3,) or not np.isfinite(external).all():
+            raise ValueError("Insufficient monthly factors for this sample")
+        factors=external[-months:]
+    noise=rng.standard_normal((months,assets))*.035
+    # Row t holds a score known at formation and the NEXT month's response.
+    returns=factors@beta.T+z*premium/10000+noise
+    return z,beta,factors,returns
+
+
