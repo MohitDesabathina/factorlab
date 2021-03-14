@@ -60,3 +60,9 @@ def panel(seed=12,months=120,assets=100,premium=30,external=None):
     return z,beta,factors,returns
 
 
+def fit(x,y,lag):
+    if not 0<=lag<len(y) or np.linalg.matrix_rank(x)!=x.shape[1]:
+        raise ValueError("Invalid HAC lag or rank-deficient regression")
+    return OLS(y,x).fit(cov_type="HAC",cov_kwds={"maxlags":lag,"use_correction":False},use_t=False)
+
+
