@@ -66,3 +66,16 @@ def fit(x,y,lag):
     return OLS(y,x).fit(cov_type="HAC",cov_kwds={"maxlags":lag,"use_correction":False},use_t=False)
 
 
+def stability(ic, spread, window):
+    """Trailing descriptive estimates. Preserve missing warmup rows."""
+    ic,spread=np.asarray(ic,float),np.asarray(spread,float)
+    if (ic.ndim!=1 or spread.shape!=ic.shape or not isinstance(window,int)
+            or not 2<=window<=len(ic)//2 or not np.isfinite(spread).all()
+            or not np.isfinite(ic).all() or np.any(np.abs(ic)>1+1e-12)):
+        raise ValueError("Choose two complete windows of valid monthly observations")
+    frame=pd.DataFrame({"Rank IC":ic,"Spread":spread},index=pd.RangeIndex(1,len(ic)+1,name="Month"))
+    result=frame.rolling(window,min_periods=window).mean()
+    result["Positive share"]=frame["Rank IC"].gt(0).rolling(window).mean()
+    return result
+
+
