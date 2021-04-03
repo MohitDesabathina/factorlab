@@ -79,3 +79,15 @@ def stability(ic, spread, window):
     return result
 
 
+def ranks(z):
+    r=rankdata(z,axis=1)
+    if np.any(r.std(axis=1)==0):
+        raise ValueError("Constant cross-section")
+    return (r-r.mean(1,keepdims=True))/r.std(1,keepdims=True)
+
+
+def deciles(z,y):
+    idx=np.argsort(z,axis=1,kind="stable")
+    return np.take_along_axis(y,idx,axis=1).reshape(len(y),10,-1).mean(2)
+
+
