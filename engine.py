@@ -91,3 +91,38 @@ def deciles(z,y):
     return np.take_along_axis(y,idx,axis=1).reshape(len(y),10,-1).mean(2)
 
 
+def analyze(seed=12,months=120,assets=100,premium=30,lag=3,external=None):
+    z,beta,f,y=panel(seed,months,assets,premium,external)
+    coeff=[]
+    base=np.column_stack((np.ones(assets),beta))
+    for signal,obs in zip(z,y):
+        b,_,rank,_=np.linalg.lstsq(np.column_stack((base,signal)),obs,rcond=None)
+        if rank!=5:
+            raise ValueError("Rank-deficient exposures")
+        coeff.append(b)
+    coeff=np.array(coeff)
+    one=np.ones((months,1))
+    estimates=[]
+    for key,series in zip(["Intercept",*FACTORS,"Value score"],coeff.T):
+        stat=fit(one,series,lag)
+        estimates.append([key,stat.params[0]*10000,stat.bse[0]*10000,stat.tvalues[0]])
+    fm=pd.DataFrame(estimates,columns=["Exposure","Mean bp","HAC SE bp","z"]).set_index("Exposure")
+    buckets=deciles(z,y)
+    spread=buckets[:,-1]-buckets[:,0]
+    ff=fit(np.column_stack((one,f)),spread,lag)
+    time=pd.DataFrame({"Estimate":ff.params,"HAC SE":ff.bse,"z":ff.tvalues},index=["Alpha",*FACTORS])
+    yr=ranks(y)
+    def ic(sig):
+        return (ranks(sig)*yr).mean(axis=1)
+    true_ic=ic(z)
+    rng=np.random.default_rng(seed+73001)
+    tests=[]
+    for i in range(10):
+        series=true_ic if i==0 else ic(rng.standard_normal(z.shape))
+        stat=fit(one,series,lag)
+        tests.append(["Value score" if i==0 else f"Placebo {i}",series.mean(),stat.pvalues[0]])
+    table=pd.DataFrame(tests,columns=["Signal","Mean IC","p"]).set_index("Signal")
+    reject,adjusted,_,_=multipletests(table["p"],alpha=.05,method="fdr_bh")
+    table["q"]=adjusted
+    table["Pass 5%"]=reject
+    return fm,time,table,buckets,true_ic,spread
