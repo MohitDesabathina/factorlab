@@ -12,3 +12,13 @@ def test_hac():
         fit(np.ones((len(y),2)),y,3)
 
 
+def test_premium():
+    fm,ff,tests,d,ic,spread=analyze(123,240,300,45)
+    assert fm.loc["Value score","Mean bp"]==pytest.approx(45,abs=4)
+    assert ff.loc["Alpha","Estimate"]>0 and ic.mean()>0
+    np.testing.assert_allclose(spread,d[:,-1]-d[:,0])
+    p=np.sort(tests["p"])
+    np.testing.assert_allclose(np.sort(tests.q),np.minimum.accumulate((p*10/np.arange(1,11))[::-1])[::-1])
+    assert tests.iloc[0]["Pass 5%"]
+
+
