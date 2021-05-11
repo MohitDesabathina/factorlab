@@ -22,3 +22,18 @@ def test_premium():
     assert tests.iloc[0]["Pass 5%"]
 
 
+def test_timing():
+    data=panel()
+    for a,b in zip(data,panel()):
+        np.testing.assert_array_equal(a,b)
+    f=data[2].copy()
+    f[60:]+=.01
+    z,_,_,r=panel(external=f)
+    np.testing.assert_array_equal(data[0],z)
+    np.testing.assert_allclose(data[3][:60],r[:60])
+    with pytest.raises(ValueError):
+        ranks(np.ones((2,10)))
+    tied=np.zeros((2,20))
+    np.testing.assert_allclose(deciles(tied,np.tile(np.arange(20),(2,1)))[0],np.arange(0,20,2)+.5)
+
+
