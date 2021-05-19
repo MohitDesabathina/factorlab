@@ -37,3 +37,11 @@ def test_timing():
     np.testing.assert_allclose(deciles(tied,np.tile(np.arange(20),(2,1)))[0],np.arange(0,20,2)+.5)
 
 
+def test_local_factors():
+    raw=",Mkt-RF,SMB,HML,RF\n"+"\n".join(f"{2000+i//12}{i%12+1:02},1,2,-3,0.1" for i in range(60))
+    np.testing.assert_allclose(monthly(raw.encode())[0],[.01,.02,-.03])
+    for bad in ("",raw.replace("200002","200003"),raw.replace(",2,",",NaN,"),raw.replace(",1,",",-99.99,")):
+        with pytest.raises(ValueError):
+            monthly(bad.encode())
+    with pytest.raises(ValueError):
+        analyze(external=np.zeros((120,3)))
