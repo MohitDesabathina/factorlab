@@ -2,7 +2,11 @@
 
 Estimate a known value premium in a synthetic stock panel using Fama–MacBeth regressions. Compare the estimated premium with the value planted in the generator, then set it to zero to examine false discoveries.
 
-[Implementation](engine.py) · [Tests](tests/test_stability.py) · [Specification](SPEC.md) · [Screenshot](docs/light.png)
+[Implementation](engine.py) · [Tests](tests/test_stability.py) · [Specification](SPEC.md) · [Screenshot](docs/light.png) · [CI runs](https://github.com/MohitDesabathina/factorlab/actions/workflows/ci.yml)
+
+[Regression test](https://github.com/MohitDesabathina/factorlab/blob/daad98a5b71ddd68160d17adef81450145078ff5/tests/test_stability.py#L5) · Changing the final observation must leave all earlier rolling estimates unchanged.
+
+> **Project history.** Published on GitHub in December 2026. The commit history includes reconstructed milestones. [Development notes](STATUS.md) explain the dates and the scope of the tests.
 
 Signal stability compares the latest two complete non-overlapping windows of mean rank IC,
 positive IC frequency and raw monthly high-minus-low spreads. The export keeps early months
@@ -23,7 +27,3 @@ Only save synthetic settings. Settings live in .runtime/scenario.db. Keep the lo
 The value score is standardized at formation. Return observations are next-month excess returns. Default settings plant 30 bp per month per unit score. Exposures are known, so estimated-beta uncertainty is excluded. Set the premium to zero for a null experiment. The rank IC is the Spearman correlation between score and next-month excess return. Compare the BH-adjusted discoveries against the raw p values.
 
 Optional input is an uncompressed monthly French factor CSV with columns YYYYMM, Mkt-RF, SMB, HML and RF and contiguous rows in percent. Obtain your own file and load it via Experiment settings. RF is validated but unnecessary for simulated excess returns. The final requested months supply the three common factors. The application does not store or distribute the upload. Export includes only spread and rank IC.
-
-## Project history
-
-Some Git dates represent reconstructed portfolio milestones and may differ from actual development dates. [Development notes](STATUS.md) record local checks and limitations.
